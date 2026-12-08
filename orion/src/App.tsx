@@ -357,6 +357,7 @@ export default function App() {
 
   if (isStandalonePet) {
     if (typeof document !== 'undefined') {
+      document.documentElement.setAttribute('data-pet-mode', 'true');
       document.documentElement.style.background = 'transparent';
       document.body.style.background = 'transparent';
     }

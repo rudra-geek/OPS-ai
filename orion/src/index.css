@@ -44,6 +44,27 @@ body,
   overflow: hidden;
 }
 
+html[data-pet-mode='true'],
+html[data-pet-mode='true'] body,
+html[data-pet-mode='true'] #root {
+  background: transparent !important;
+  background-color: transparent !important;
+}
+
+@keyframes pet-blink {
+  0%, 44%, 48%, 92%, 96%, 100% {
+    transform: scaleY(1);
+  }
+  46%, 94% {
+    transform: scaleY(0.12);
+  }
+}
+
+.pet-eye-blink {
+  animation: pet-blink 4.2s ease-in-out infinite;
+  transform-origin: center;
+}
+
 code,
 pre,
 .font-mono {

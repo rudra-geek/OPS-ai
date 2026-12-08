@@ -10,6 +10,7 @@ declare global {
       launchPet: () => Promise<{ ok: boolean }>;
       closePet: () => Promise<{ ok: boolean }>;
       resizePet?: (width: number, height: number) => Promise<{ ok: boolean }>;
+      movePet?: (dx: number, dy: number) => void;
       captureScreen: () => Promise<{
         ok: boolean;
         name?: string;
@@ -75,26 +76,8 @@ export default function DesktopPet({
     const ctx = canvas.getContext('2d');
     if (!ctx) return null;
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-    return canvas.toDataURL('image/png');
+    return canvas.toDataURL('image/jpeg', 0.75);
   };
-
-  useEffect(() => {
-    if (!isObserving) return;
-    const timer = window.setInterval(async () => {
-      if (window.opsaiDesktop?.captureScreen) {
-        const snap = await window.opsaiDesktop.captureScreen();
-        if (snap.ok && snap.dataUrl) {
-          setLastScreenUrl(snap.dataUrl);
-        }
-      } else {
-        const frame = captureBrowserFrame();
-        if (frame) {
-          setLastScreenUrl(frame);
-        }
-      }
-    }, 2000);
-    return () => window.clearInterval(timer);
-  }, [isObserving]);
 
   const toggleExpand = (next?: boolean) => {
     const target = next ?? !isExpanded;
@@ -236,26 +219,40 @@ export default function DesktopPet({
   };
 
   const onOrbPointerDown = (e: React.PointerEvent) => {
-    if (standaloneWindow) return;
+    if (e.button !== 0) return;
     dragRef.current = {
-      startX: e.clientX,
-      startY: e.clientY,
+      startX: e.screenX,
+      startY: e.screenY,
       origX: pos.x,
       origY: pos.y,
       moved: false,
     };
 
+    let lastX = e.screenX;
+    let lastY = e.screenY;
+
     const onMove = (ev: PointerEvent) => {
       if (!dragRef.current) return;
-      const dx = ev.clientX - dragRef.current.startX;
-      const dy = ev.clientY - dragRef.current.startY;
-      if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
+      const totalDx = ev.screenX - dragRef.current.startX;
+      const totalDy = ev.screenY - dragRef.current.startY;
+      if (Math.abs(totalDx) > 4 || Math.abs(totalDy) > 4) {
         dragRef.current.moved = true;
       }
-      setPos({
-        x: Math.max(8, dragRef.current.origX - dx),
-        y: Math.max(8, dragRef.current.origY - dy),
-      });
+
+      if (standaloneWindow && window.opsaiDesktop?.movePet) {
+        const stepDx = ev.screenX - lastX;
+        const stepDy = ev.screenY - lastY;
+        lastX = ev.screenX;
+        lastY = ev.screenY;
+        if (stepDx !== 0 || stepDy !== 0) {
+          window.opsaiDesktop.movePet(stepDx, stepDy);
+        }
+      } else if (!standaloneWindow) {
+        setPos({
+          x: Math.max(8, dragRef.current.origX - totalDx),
+          y: Math.max(8, dragRef.current.origY - totalDy),
+        });
+      }
     };
 
     const onUp = () => {
@@ -295,7 +292,7 @@ export default function DesktopPet({
       {/* Compact Command Bubble (shown only when expanded) */}
       {isExpanded && (
         <div
-          className="w-[295px] rounded-2xl border shadow-2xl overflow-hidden flex flex-col gap-2 p-2.5 backdrop-blur-md"
+          className="w-[295px] rounded-2xl border shadow-2xl overflow-hidden flex flex-col gap-2 p-2.5"
           style={{
             backgroundColor: 'var(--bg-panel)',
             borderColor: 'var(--border-color)',
@@ -408,9 +405,8 @@ export default function DesktopPet({
       <button
         type="button"
         onPointerDown={onOrbPointerDown}
-        onClick={standaloneWindow ? () => toggleExpand() : undefined}
-        title={isExpanded ? 'Collapse OPSai Pet' : 'Open OPSai Pet'}
-        className="w-14 h-14 rounded-full flex items-center justify-center border shadow-2xl relative cursor-pointer transition-transform hover:scale-105 active:scale-95"
+        title={isExpanded ? 'Drag to move · Click to collapse' : 'Drag to move · Click to open'}
+        className="w-14 h-14 rounded-full flex items-center justify-center border shadow-2xl relative cursor-grab active:cursor-grabbing transition-transform hover:scale-105 active:scale-95"
         style={{
           backgroundColor: 'var(--text-primary)',
           color: 'var(--bg-main)',
@@ -419,8 +415,8 @@ export default function DesktopPet({
         }}
       >
         <span className="flex items-center gap-1.5">
-          <span className="w-2 h-3 rounded-full bg-current animate-pulse" />
-          <span className="w-2 h-3 rounded-full bg-current animate-pulse" />
+          <span className="w-2 h-3 rounded-full bg-current pet-eye-blink" />
+          <span className="w-2 h-3 rounded-full bg-current pet-eye-blink" />
         </span>
         {isObserving && (
           <span className="absolute top-0.5 right-0.5 w-3 h-3 rounded-full bg-emerald-400 border-2 border-black" />

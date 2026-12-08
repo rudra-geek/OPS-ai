@@ -42,6 +42,13 @@ function createWindow() {
     mainWindow.loadFile(path.join(__dirname, '../dist/index.html'));
   }
 
+  mainWindow.on('minimize', () => {
+    if (petWindow && !petWindow.isDestroyed()) {
+      petWindow.showInactive();
+      petWindow.setAlwaysOnTop(true, 'screen-saver');
+    }
+  });
+
   mainWindow.on('closed', () => {
     mainWindow = null;
   });
@@ -65,9 +72,13 @@ function createPetWindow() {
     icon: getIconPath(),
     frame: false,
     transparent: true,
+    backgroundColor: '#00000000',
     alwaysOnTop: true,
     resizable: false,
-    skipTaskbar: false,
+    minimizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    skipTaskbar: true,
     hasShadow: false,
     webPreferences: {
       nodeIntegration: false,
@@ -78,6 +89,14 @@ function createPetWindow() {
 
   petWindow.setAlwaysOnTop(true, 'screen-saver');
   petWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+
+  petWindow.on('minimize', () => {
+    if (petWindow && !petWindow.isDestroyed()) {
+      petWindow.restore();
+      petWindow.showInactive();
+      petWindow.setAlwaysOnTop(true, 'screen-saver');
+    }
+  });
 
   if (process.env.VITE_DEV_SERVER_URL) {
     const base = process.env.VITE_DEV_SERVER_URL.replace(/\/$/, '');
@@ -105,6 +124,13 @@ ipcMain.handle('opsai:close-pet', () => {
   return { ok: true };
 });
 
+ipcMain.on('opsai:move-pet', (_event, dx: number, dy: number) => {
+  if (petWindow && !petWindow.isDestroyed()) {
+    const [x, y] = petWindow.getPosition();
+    petWindow.setPosition(Math.round(x + dx), Math.round(y + dy));
+  }
+});
+
 ipcMain.handle('opsai:resize-pet', (_event, width: number, height: number) => {
   if (petWindow && !petWindow.isDestroyed()) {
     const [x, y] = petWindow.getPosition();
@@ -119,16 +145,17 @@ ipcMain.handle('opsai:capture-screen', async () => {
   try {
     const sources = await desktopCapturer.getSources({
       types: ['screen'],
-      thumbnailSize: { width: 1280, height: 720 },
+      thumbnailSize: { width: 960, height: 540 },
     });
     const primary = sources[0];
     if (!primary) {
       return { ok: false, error: 'No screen source found' };
     }
+    const jpegBuf = primary.thumbnail.toJPEG(75);
     return {
       ok: true,
       name: primary.name,
-      dataUrl: primary.thumbnail.toDataURL(),
+      dataUrl: `data:image/jpeg;base64,${jpegBuf.toString('base64')}`,
     };
   } catch (err: unknown) {
     return {
