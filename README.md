@@ -15,6 +15,7 @@ Full-stack AI operations and incident management platform featuring a React/Vite
    - **Approvals (`/api/approvals`)** — Operational change approvals with RBAC (`admin` / `approver`).
    - **Policies (`/api/policies`)** — Governance & remediation policy rules and evaluation.
    - **AI (`/api/ai`)** — AI incident analysis protected by an async **Circuit Breaker** with automatic fallback.
+   - **Messaging (`/api/messaging`)** — **Kafka** event stream (logs/metrics/events with multi-consumer groups and offset replay) and **RabbitMQ** task queue (retries + Dead-Letter Queue).
 6. **Storage (`backend/shared/`)** — SQLAlchemy ORM (`MySQL` in Docker, `SQLite` fallback locally) and `Redis` (with automatic in-memory fallback locally).
 
 ## Project Structure

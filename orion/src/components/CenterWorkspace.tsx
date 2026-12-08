@@ -15,6 +15,7 @@ import {
   RotateCcw,
   Pencil,
   AlertCircle,
+  Bot,
 } from 'lucide-react';
 import OpsCloudLogo from './OpsCloudLogo';
 import MarkdownRenderer from './MarkdownRenderer';
@@ -41,6 +42,8 @@ interface CenterWorkspaceProps {
   reducedMotion: boolean;
   sendOnEnter: boolean;
   onOpenModelSettings: () => void;
+  onLaunchPet: () => void;
+  isPetOpen?: boolean;
 }
 
 export default function CenterWorkspace({
@@ -58,6 +61,8 @@ export default function CenterWorkspace({
   reducedMotion,
   sendOnEnter,
   onOpenModelSettings,
+  onLaunchPet,
+  isPetOpen = false,
 }: CenterWorkspaceProps) {
   const [input, setInput] = useState('');
   const [webSearchActive, setWebSearchActive] = useState(false);
@@ -404,96 +409,34 @@ export default function CenterWorkspace({
               </>
             )}
           </button>
+
+          {/* Launch Desktop Pet */}
+          <button
+            type="button"
+            onClick={onLaunchPet}
+            title="Launch floating OPSai Pet over your screen"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs transition cursor-pointer border hover:opacity-90 select-none"
+            style={{
+              backgroundColor: isPetOpen ? 'var(--text-primary)' : 'var(--hover-bg)',
+              borderColor: 'var(--border-color)',
+              color: isPetOpen ? 'var(--bg-main)' : 'var(--text-secondary)',
+            }}
+          >
+            <Bot size={13} />
+            <span className="text-[11px] font-medium">Launch Pet</span>
+          </button>
         </div>
 
-        {/* Send / Stop Button */}
-        {isAiTyping ? (
-          <button
-            type="button"
-            onClick={onStopGeneration}
-            title="Stop generating"
-            className="w-8 h-8 rounded-full flex items-center justify-center transition cursor-pointer shrink-0 border"
-            style={{
-              backgroundColor: 'var(--text-primary)',
-              color: 'var(--bg-main)',
-              borderColor: 'var(--border-color)',
-            }}
-          >
-            <Square size={12} fill="currentColor" />
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={handleSend}
-            disabled={!input.trim() && attachments.length === 0}
-            title="Send message"
-            className="w-8 h-8 rounded-full disabled:opacity-25 flex items-center justify-center transition cursor-pointer shrink-0"
-            style={{
-              backgroundColor: 'var(--text-primary)',
-              color: 'var(--bg-main)',
-            }}
-          >
-            <ArrowUp size={15} />
-          </button>
-        )}
-      </div>
-    </div>
-  );
-
-  return (
-    <main
-      className="h-[100dvh] flex flex-col justify-between overflow-hidden relative select-text flex-1 min-w-0"
-      style={{ backgroundColor: 'var(--bg-main)' }}
-    >
-      {/* ── TOP HEADER ── */}
-      <header
-        className="h-12 flex items-center justify-between px-4 z-20 shrink-0 border-b"
-        style={{
-          backgroundColor: 'var(--bg-main)',
-          borderColor: 'var(--border-color)',
-        }}
-      >
-        <div className="flex items-center gap-2.5">
-          {/* Mobile menu button */}
-          <button
-            type="button"
-            onClick={onOpenMobileSidebar}
-            title="Open sidebar"
-            className="md:hidden p-1.5 rounded-lg transition cursor-pointer hover:opacity-80 flex items-center justify-center border"
-            style={{
-              color: 'var(--text-secondary)',
-              backgroundColor: 'var(--bg-panel)',
-              borderColor: 'var(--border-color)',
-            }}
-          >
-            <PanelLeftOpen size={16} />
-          </button>
-
-          {/* Desktop expand sidebar button */}
-          {isLeftCollapsed && (
-            <button
-              type="button"
-              onClick={onToggleLeftCollapse}
-              title="Expand sidebar"
-              className="hidden md:flex p-1.5 rounded-lg transition cursor-pointer hover:opacity-80 items-center justify-center border"
-              style={{
-                color: 'var(--text-secondary)',
-                backgroundColor: 'var(--bg-panel)',
-                borderColor: 'var(--border-color)',
-              }}
-            >
-              <PanelLeftOpen size={16} />
-            </button>
-          )}
-
-          {/* Model Selector Dropdown in Header */}
+        {/* Right controls: Model Selector + Send / Stop Button */}
+        <div className="flex items-center gap-1.5">
+          {/* Model Selector Dropdown in Searchbar */}
           <div className="relative" ref={modelDropdownRef}>
             <button
               type="button"
               onClick={() => setIsModelDropdownOpen(!isModelDropdownOpen)}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium transition cursor-pointer border hover:opacity-90"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition cursor-pointer border hover:opacity-90"
               style={{
-                backgroundColor: 'var(--bg-panel)',
+                backgroundColor: 'var(--hover-bg)',
                 borderColor: 'var(--border-color)',
                 color: 'var(--text-primary)',
               }}
@@ -507,7 +450,9 @@ export default function CenterWorkspace({
                 OPSai
               </span>
               <span style={{ color: 'var(--text-secondary)' }}>·</span>
-              <span style={{ color: 'var(--text-secondary)' }}>{activeModel.name}</span>
+              <span className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>
+                {activeModel.name}
+              </span>
               <ChevronDown
                 size={13}
                 className={`transition-transform ${isModelDropdownOpen ? 'rotate-180' : ''}`}
@@ -517,7 +462,7 @@ export default function CenterWorkspace({
 
             {isModelDropdownOpen && (
               <div
-                className="absolute left-0 top-10 z-40 w-64 rounded-2xl p-1.5 shadow-2xl border flex flex-col gap-1"
+                className="absolute right-0 bottom-10 z-40 w-64 rounded-2xl p-1.5 shadow-2xl border flex flex-col gap-1"
                 style={{
                   backgroundColor: 'var(--bg-panel)',
                   borderColor: 'var(--border-color)',
@@ -581,6 +526,88 @@ export default function CenterWorkspace({
               </div>
             )}
           </div>
+
+          {/* Send / Stop Button */}
+          {isAiTyping ? (
+            <button
+              type="button"
+              onClick={onStopGeneration}
+              title="Stop generating"
+              className="w-8 h-8 rounded-full flex items-center justify-center transition cursor-pointer shrink-0 border"
+              style={{
+                backgroundColor: 'var(--text-primary)',
+                color: 'var(--bg-main)',
+                borderColor: 'var(--border-color)',
+              }}
+            >
+              <Square size={12} fill="currentColor" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={handleSend}
+              disabled={!input.trim() && attachments.length === 0}
+              title="Send message"
+              className="w-8 h-8 rounded-full disabled:opacity-25 flex items-center justify-center transition cursor-pointer shrink-0"
+              style={{
+                backgroundColor: 'var(--text-primary)',
+                color: 'var(--bg-main)',
+              }}
+            >
+              <ArrowUp size={15} />
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <main
+      className="h-[100dvh] flex flex-col justify-between overflow-hidden relative select-text flex-1 min-w-0"
+      style={{ backgroundColor: 'var(--bg-main)' }}
+    >
+      {/* ── TOP HEADER ── */}
+      <header
+        className="h-12 flex items-center justify-between px-4 z-20 shrink-0 border-b"
+        style={{
+          backgroundColor: 'var(--bg-main)',
+          borderColor: 'var(--border-color)',
+        }}
+      >
+        <div className="flex items-center gap-2.5">
+          {/* Mobile menu button */}
+          <button
+            type="button"
+            onClick={onOpenMobileSidebar}
+            title="Open sidebar"
+            className="md:hidden p-1.5 rounded-lg transition cursor-pointer hover:opacity-80 flex items-center justify-center border"
+            style={{
+              color: 'var(--text-secondary)',
+              backgroundColor: 'var(--bg-panel)',
+              borderColor: 'var(--border-color)',
+            }}
+          >
+            <PanelLeftOpen size={16} />
+          </button>
+
+          {/* Desktop expand sidebar button */}
+          {isLeftCollapsed && (
+            <button
+              type="button"
+              onClick={onToggleLeftCollapse}
+              title="Expand sidebar"
+              className="hidden md:flex p-1.5 rounded-lg transition cursor-pointer hover:opacity-80 items-center justify-center border"
+              style={{
+                color: 'var(--text-secondary)',
+                backgroundColor: 'var(--bg-panel)',
+                borderColor: 'var(--border-color)',
+              }}
+            >
+              <PanelLeftOpen size={16} />
+            </button>
+          )}
+
         </div>
       </header>
 

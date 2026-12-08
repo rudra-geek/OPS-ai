@@ -11,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.shared.database import get_db
+from backend.shared.messaging import kafka_bus
 from backend.shared.models import Incident, ServiceEntry
 from backend.shared.redis_store import redis_store
 from backend.shared.security import get_current_user
@@ -69,12 +70,12 @@ def list_incidents(
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
-def create_incident(
+async def create_incident(
     payload: IncidentCreate,
     db: Session = Depends(get_db),
     user: dict[str, Any] = Depends(get_current_user),
 ) -> dict[str, Any]:
-    """Create a new incident."""
+    """Create a new incident and emit an `incident.created` event to Kafka."""
     if payload.service_id is not None and db.get(ServiceEntry, payload.service_id) is None:
         raise HTTPException(status_code=404, detail="Referenced service_id not found")
 
@@ -89,7 +90,14 @@ def create_incident(
     db.add(inc)
     db.commit()
     db.refresh(inc)
-    return _serialize_incident(inc)
+    serialized = _serialize_incident(inc)
+    await kafka_bus.publish(
+        topic="ops.events",
+        event_type="incident.created",
+        payload=serialized,
+        key=str(inc.id),
+    )
+    return serialized
 
 
 @router.get("/{incident_id}")

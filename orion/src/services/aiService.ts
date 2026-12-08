@@ -180,7 +180,22 @@ async function callOpenAICompatible({
 }): Promise<string> {
   const payloadMessages = [
     { role: 'system', content: settings.systemPrompt },
-    ...messages.map((m) => ({ role: m.role, content: m.content })),
+    ...messages.map((m) => {
+      const imageAtts = (m.attachments || []).filter((a) => a.dataUrl?.startsWith('data:image/'));
+      if (imageAtts.length === 0) {
+        return { role: m.role, content: m.content };
+      }
+      return {
+        role: m.role,
+        content: [
+          { type: 'text', text: m.content || 'Analyze the attached image.' },
+          ...imageAtts.map((img) => ({
+            type: 'image_url',
+            image_url: { url: img.dataUrl! },
+          })),
+        ],
+      };
+    }),
   ];
 
   const headers: Record<string, string> = {
@@ -251,10 +266,24 @@ async function callGemini(
   signal: AbortSignal,
   onChunk: (partialText: string) => void
 ): Promise<string> {
-  const contents = messages.map((m) => ({
-    role: m.role === 'assistant' ? 'model' : 'user',
-    parts: [{ text: m.content || '(attachment)' }],
-  }));
+  const contents = messages.map((m) => {
+    const parts: Array<Record<string, unknown>> = [
+      { text: m.content || '(attachment)' },
+    ];
+    for (const att of m.attachments || []) {
+      if (att.dataUrl?.startsWith('data:image/')) {
+        const [meta, b64] = att.dataUrl.split(',', 2);
+        const mimeType = meta.match(/^data:([^;]+)/)?.[1] || 'image/png';
+        if (b64) {
+          parts.push({ inlineData: { mimeType, data: b64 } });
+        }
+      }
+    }
+    return {
+      role: m.role === 'assistant' ? 'model' : 'user',
+      parts,
+    };
+  });
 
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
     model

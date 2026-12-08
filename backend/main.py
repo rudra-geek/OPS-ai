@@ -22,6 +22,7 @@ from backend.services.ai_router import router as ai_router
 from backend.services.approvals_router import router as approvals_router
 from backend.services.auth_router import router as auth_router
 from backend.services.incidents_router import router as incidents_router
+from backend.services.messaging_router import router as messaging_router
 from backend.services.policies_router import router as policies_router
 from backend.services.services_router import router as services_router
 from backend.shared.database import init_db
@@ -69,6 +70,7 @@ def create_app() -> FastAPI:
         approvals_router,
         policies_router,
         ai_router,
+        messaging_router,
         config_router,
         registry_router,
     ):

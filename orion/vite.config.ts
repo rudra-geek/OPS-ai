@@ -65,9 +65,26 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
-    electron({
-      entry: 'electron/main.ts',
-    }),
+    electron([
+      {
+        entry: 'electron/main.ts',
+      },
+      {
+        entry: 'electron/preload.ts',
+        vite: {
+          build: {
+            lib: {
+              entry: 'electron/preload.ts',
+              formats: ['cjs'],
+              fileName: () => 'preload.cjs',
+            },
+          },
+        },
+        onstart(args) {
+          args.reload();
+        },
+      },
+    ]),
     dynamicCorsProxyPlugin(),
   ],
   server: {

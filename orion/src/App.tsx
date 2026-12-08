@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import LeftSidebar from './components/LeftSidebar';
 import CenterWorkspace from './components/CenterWorkspace';
+import DesktopPet from './components/DesktopPet';
 import SettingsModal, { type SettingsTab } from './components/SettingsModal';
 import { AVAILABLE_MODELS, streamAIResponse } from './services/aiService';
 import type {
@@ -54,6 +56,12 @@ export default function App() {
 
   const [isLeftCollapsed, setIsLeftCollapsed] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+  const [isPetOpen, setIsPetOpen] = useState(false);
+  const [pipContainer, setPipContainer] = useState<HTMLElement | null>(null);
+  const pipWindowRef = useRef<Window | null>(null);
+  const isStandalonePet =
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).get('mode') === 'pet';
 
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<SettingsTab>('general');
@@ -347,6 +355,21 @@ export default function App() {
     );
   };
 
+  if (isStandalonePet) {
+    if (typeof document !== 'undefined') {
+      document.documentElement.style.background = 'transparent';
+      document.body.style.background = 'transparent';
+    }
+    return (
+      <DesktopPet
+        settings={settings}
+        selectedModel={activeChat.model}
+        standaloneWindow
+        onClose={() => window.opsaiDesktop?.closePet?.()}
+      />
+    );
+  }
+
   return (
     <div
       className="h-[100dvh] w-screen overflow-hidden flex"
@@ -397,7 +420,95 @@ export default function App() {
           setSettingsTab('models');
           setIsSettingsOpen(true);
         }}
+        isPetOpen={isPetOpen || Boolean(pipContainer)}
+        onLaunchPet={async () => {
+          if (window.opsaiDesktop?.launchPet) {
+            await window.opsaiDesktop.launchPet();
+            return;
+          }
+
+          // Toggle off if Document PiP is already open
+          if (pipWindowRef.current && !pipWindowRef.current.closed) {
+            pipWindowRef.current.close();
+            pipWindowRef.current = null;
+            setPipContainer(null);
+            return;
+          }
+
+          // Use Chrome/Edge Document Picture-in-Picture for a true always-on-top OS window
+          const docPip = (window as unknown as {
+            documentPictureInPicture?: {
+              requestWindow: (opts: { width: number; height: number }) => Promise<Window>;
+            };
+          }).documentPictureInPicture;
+
+          if (docPip?.requestWindow) {
+            try {
+              const pipWin = await docPip.requestWindow({ width: 330, height: 340 });
+              pipWindowRef.current = pipWin;
+              pipWin.document.documentElement.setAttribute('data-theme', theme);
+              pipWin.document.body.style.margin = '0';
+              pipWin.document.body.style.background = 'var(--bg-main)';
+
+              // Copy stylesheets into the PiP window so Tailwind & CSS vars work
+              for (const sheet of Array.from(document.styleSheets)) {
+                try {
+                  const cssText = Array.from(sheet.cssRules)
+                    .map((r) => r.cssText)
+                    .join('\n');
+                  const styleEl = pipWin.document.createElement('style');
+                  styleEl.textContent = cssText;
+                  pipWin.document.head.appendChild(styleEl);
+                } catch {
+                  if (sheet.href) {
+                    const link = pipWin.document.createElement('link');
+                    link.rel = 'stylesheet';
+                    link.href = sheet.href;
+                    pipWin.document.head.appendChild(link);
+                  }
+                }
+              }
+
+              const mount = pipWin.document.createElement('div');
+              pipWin.document.body.appendChild(mount);
+              setPipContainer(mount);
+
+              pipWin.addEventListener('pagehide', () => {
+                pipWindowRef.current = null;
+                setPipContainer(null);
+              });
+              return;
+            } catch {
+              // Fall through to popup / overlay
+            }
+          }
+
+          setIsPetOpen((prev) => !prev);
+        }}
       />
+
+      {pipContainer &&
+        createPortal(
+          <DesktopPet
+            settings={settings}
+            selectedModel={activeChat.model}
+            standaloneWindow
+            onClose={() => {
+              pipWindowRef.current?.close();
+              pipWindowRef.current = null;
+              setPipContainer(null);
+            }}
+          />,
+          pipContainer
+        )}
+
+      {isPetOpen && !isStandalonePet && !pipContainer && (
+        <DesktopPet
+          settings={settings}
+          selectedModel={activeChat.model}
+          onClose={() => setIsPetOpen(false)}
+        />
+      )}
 
       {isSettingsOpen && (
         <SettingsModal

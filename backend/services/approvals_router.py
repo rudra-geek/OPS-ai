@@ -11,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.shared.database import get_db
+from backend.shared.messaging import rabbitmq_queue
 from backend.shared.models import Approval, Incident
 from backend.shared.security import get_current_user, require_roles
 
@@ -81,7 +82,7 @@ def request_approval(
 
 
 @router.post("/{approval_id}/decide")
-def decide_approval(
+async def decide_approval(
     approval_id: int,
     payload: ApprovalDecision,
     db: Session = Depends(get_db),
@@ -100,4 +101,16 @@ def decide_approval(
     row.reviewed_at = datetime.now(timezone.utc)
     db.commit()
     db.refresh(row)
-    return _serialize_approval(row)
+
+    serialized = _serialize_approval(row)
+    if row.status == "approved":
+        await rabbitmq_queue.enqueue(
+            queue_name="ops.tasks",
+            task_type="run_approved_fix",
+            payload={
+                "approval_id": row.id,
+                "incident_id": row.incident_id,
+                "action_type": row.action_type,
+            },
+        )
+    return serialized
