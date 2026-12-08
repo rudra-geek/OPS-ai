@@ -1,0 +1,22 @@
+# Central Configuration Repository (picked up by Config Server without rebuild)
+app:
+  name: opsai-platform
+  environment: development
+
+gateway:
+  rate_limit_per_minute: 100
+  rate_limit_window_seconds: 60
+
+circuit_breaker:
+  failure_threshold: 3
+  recovery_timeout_seconds: 30
+
+feature_flags:
+  ai_triage_enabled: true
+  auto_remediation_enabled: true
+  strict_policy_enforcement: false
+
+ai:
+  provider: local-fallback
+  default_model: ops-core
+  timeout_seconds: 15

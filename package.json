@@ -1,0 +1,12 @@
+{
+  "name": "orion-root",
+  "private": true,
+  "scripts": {
+    "dev": "npm --prefix orion run dev",
+    "build": "npm --prefix orion run build"
+  },
+  "dependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "tailwindcss": "^4.3.5"
+  }
+}

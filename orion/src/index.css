@@ -1,0 +1,70 @@
+@import "tailwindcss";
+
+:root {
+  --bg-main: #000000;
+  --bg-sidebar: #080808;
+  --bg-panel: #111111;
+  --composer-bg: #111111;
+  --border-color: transparent;
+  --text-primary: #ffffff;
+  --text-secondary: #8e8e93;
+  --hover-bg: #181818;
+  --active-bg: #222222;
+  --logo-text: #ffffff;
+  --user-bubble: #1a1a1a;
+  --code-bg: #0a0a0a;
+}
+
+[data-theme='light'] {
+  --bg-main: #ffffff;
+  --bg-sidebar: #f7f7f8;
+  --bg-panel: #f4f4f5;
+  --composer-bg: #f4f4f5;
+  --border-color: transparent;
+  --text-primary: #09090b;
+  --text-secondary: #71717a;
+  --hover-bg: #ebebef;
+  --active-bg: #e4e4e7;
+  --logo-text: #09090b;
+  --user-bubble: #ececef;
+  --code-bg: #fafafa;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-main);
+  color: var(--text-primary);
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow: hidden;
+}
+
+code,
+pre,
+.font-mono {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+/* Minimal monochrome scrollbar */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--active-bg);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-secondary);
+}
