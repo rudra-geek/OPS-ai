@@ -1,43 +1,22 @@
-"""Service Catalog router with Redis caching."""
+"""Service Catalog API router with Redis caching."""
 
 from __future__ import annotations
 
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from backend.shared.database import get_db
-from backend.shared.models import ServiceEntry
-from backend.shared.redis_store import redis_store
-from backend.shared.security import get_current_user
+from app.core.database import get_db
+from app.core.security import get_current_user
+from app.models.service import ServiceEntry
+from app.schemas import ServiceCreate, ServiceUpdate
+from app.utils.redis_store import redis_store
 
 router = APIRouter(prefix="/services", tags=["Services"])
 
 SERVICES_CACHE_KEY = "cache:services:all"
-
-
-class ServiceCreate(BaseModel):
-    """Payload to register a monitored service in the catalog."""
-
-    name: str = Field(..., min_length=2)
-    owner_team: str = "platform"
-    tier: str = "tier-1"
-    health_status: str = "healthy"
-    endpoint_url: str = ""
-    description: str = ""
-
-
-class ServiceUpdate(BaseModel):
-    """Payload to update service metadata or health status."""
-
-    owner_team: str | None = None
-    tier: str | None = None
-    health_status: str | None = None
-    endpoint_url: str | None = None
-    description: str | None = None
 
 
 def _serialize_service(svc: ServiceEntry) -> dict[str, Any]:

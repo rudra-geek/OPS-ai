@@ -1,4 +1,4 @@
-"""Approvals router with RBAC enforcement for reviewers."""
+"""Approvals API router with RBAC enforcement and RabbitMQ task dispatch."""
 
 from __future__ import annotations
 
@@ -6,31 +6,17 @@ from datetime import datetime, timezone
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from backend.shared.database import get_db
-from backend.shared.messaging import rabbitmq_queue
-from backend.shared.models import Approval, Incident
-from backend.shared.security import get_current_user, require_roles
+from app.core.database import get_db
+from app.core.security import get_current_user, require_roles
+from app.models.approval import Approval
+from app.models.incident import Incident
+from app.schemas import ApprovalCreate, ApprovalDecision
+from app.workers.messaging import rabbitmq_queue
 
 router = APIRouter(prefix="/approvals", tags=["Approvals"])
-
-
-class ApprovalCreate(BaseModel):
-    """Payload to request an operational approval."""
-
-    incident_id: int
-    action_type: str = Field(..., min_length=2, max_length=100)
-    reason: str = ""
-
-
-class ApprovalDecision(BaseModel):
-    """Payload to approve or reject a pending request."""
-
-    decision: str = Field(..., pattern="^(approved|rejected)$")
-    decision_note: str = ""
 
 
 def _serialize_approval(app_row: Approval) -> dict[str, Any]:

@@ -1,14 +1,6 @@
-"""FastAPI API Gateway (replaces Spring Cloud Gateway).
-
-Responsibilities:
-- Validates JWTs and rejects logged-out tokens tracked in Redis
-- Enforces per-user rate limits (default 100 req/min) in Redis
-- Resolves target services via Service Discovery and proxies with Circuit Breakers
-"""
+"""FastAPI API Gateway middleware and dynamic proxy router."""
 
 from __future__ import annotations
-
-from typing import Any
 
 import httpx
 from fastapi import APIRouter, FastAPI, HTTPException, Request, Response
@@ -16,11 +8,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 
-from backend.config_server.app import config_store
-from backend.registry.app import registry
-from backend.shared.circuit_breaker import circuit_registry
-from backend.shared.redis_store import redis_store
-from backend.shared.security import decode_and_validate_token
+from app.core.config import config_store
+from app.core.security import decode_and_validate_token
+from app.services.registry import registry
+from app.utils.circuit_breaker import circuit_registry
+from app.utils.redis_store import redis_store
 
 PUBLIC_PATH_PREFIXES = (
     "/health",

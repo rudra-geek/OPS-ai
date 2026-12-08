@@ -1,4 +1,4 @@
-"""Messaging router for Kafka event streams and RabbitMQ task queues."""
+"""Messaging API router for Kafka event streams and RabbitMQ task queues."""
 
 from __future__ import annotations
 
@@ -7,15 +7,13 @@ from typing import Any
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 
-from backend.shared.messaging import TaskMessage, kafka_bus, rabbitmq_queue
-from backend.shared.security import get_current_user
+from app.core.security import get_current_user
+from app.workers.messaging import TaskMessage, kafka_bus, rabbitmq_queue
 
 router = APIRouter(prefix="/messaging", tags=["Messaging (Kafka & RabbitMQ)"])
 
 
 class KafkaPublishRequest(BaseModel):
-    """Payload to publish an event to a Kafka topic."""
-
     topic: str = Field(default="ops.events", min_length=2)
     event_type: str = Field(..., min_length=2)
     payload: dict[str, Any] = Field(default_factory=dict)
@@ -23,8 +21,6 @@ class KafkaPublishRequest(BaseModel):
 
 
 class RabbitEnqueueRequest(BaseModel):
-    """Payload to enqueue an individual task in RabbitMQ."""
-
     queue_name: str = Field(default="ops.tasks", min_length=2)
     task_type: str = Field(..., min_length=2)
     payload: dict[str, Any] = Field(default_factory=dict)
@@ -32,8 +28,6 @@ class RabbitEnqueueRequest(BaseModel):
 
 
 class RabbitProcessRequest(BaseModel):
-    """Options when consuming/processing the next RabbitMQ task."""
-
     simulate_failure: bool = False
 
 

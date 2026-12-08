@@ -1,31 +1,32 @@
-"""Unified OPSai FastAPI Application.
-
-Combines the API Gateway (JWT + Redis rate limiting + proxy), Service Discovery,
-Config Server, and all FastAPI domain services (Auth, Services, Incidents,
-Approvals, Policies, AI with Circuit Breaker) behind `/api`.
-"""
+"""Unified OPSai FastAPI Application."""
 
 from __future__ import annotations
 
+import sys
 from contextlib import asynccontextmanager
+from pathlib import Path
 
-from fastapi import FastAPI
+# Ensure `backend/` is on sys.path whether started from root or `backend/`
+_BACKEND_DIR = str(Path(__file__).resolve().parent.parent)
+if _BACKEND_DIR not in sys.path:
+    sys.path.insert(0, _BACKEND_DIR)
 
-from backend.shared.env import load_env
+from fastapi import FastAPI  # noqa: E402
+
+from app.api.ai import router as ai_router  # noqa: E402
+from app.api.approvals import router as approvals_router  # noqa: E402
+from app.api.auth import router as auth_router  # noqa: E402
+from app.api.incidents import router as incidents_router  # noqa: E402
+from app.api.messaging import router as messaging_router  # noqa: E402
+from app.api.policies import router as policies_router  # noqa: E402
+from app.api.registry import router as registry_router  # noqa: E402
+from app.api.services import router as services_router  # noqa: E402
+from app.core.config import load_env, router as config_router  # noqa: E402
+from app.core.database import init_db  # noqa: E402
+from app.services.gateway import add_gateway_middleware, proxy_router  # noqa: E402
+from app.services.registry import registry  # noqa: E402
 
 load_env()
-
-from backend.config_server.app import router as config_router
-from backend.gateway.app import add_gateway_middleware, proxy_router
-from backend.registry.app import registry, router as registry_router
-from backend.services.ai_router import router as ai_router
-from backend.services.approvals_router import router as approvals_router
-from backend.services.auth_router import router as auth_router
-from backend.services.incidents_router import router as incidents_router
-from backend.services.messaging_router import router as messaging_router
-from backend.services.policies_router import router as policies_router
-from backend.services.services_router import router as services_router
-from backend.shared.database import init_db
 
 
 @asynccontextmanager
@@ -54,7 +55,8 @@ def create_app() -> FastAPI:
         title="OPSai FastAPI Platform",
         description=(
             "FastAPI microservices architecture with API Gateway (JWT + Redis rate limiting), "
-            "Service Discovery, Config Server, SQLAlchemy ORM, Redis store, and Circuit Breakers."
+            "Service Discovery, Config Server, SQLAlchemy ORM, Redis store, "
+            "Circuit Breakers, and Kafka/RabbitMQ messaging."
         ),
         version="1.0.0",
         lifespan=lifespan,
@@ -62,7 +64,6 @@ def create_app() -> FastAPI:
 
     add_gateway_middleware(app)
 
-    # Core domain routers mounted under /api
     for domain_router in (
         auth_router,
         services_router,
@@ -76,7 +77,6 @@ def create_app() -> FastAPI:
     ):
         app.include_router(domain_router, prefix="/api")
 
-    # Gateway dynamic proxy for external/split microservice instances
     app.include_router(proxy_router)
 
     @app.get("/health", tags=["Health"])

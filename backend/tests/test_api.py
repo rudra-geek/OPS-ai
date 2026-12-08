@@ -15,12 +15,16 @@ if os.path.exists(_TEMP_DB):
 os.environ["DATABASE_URL"] = f"sqlite:///{_TEMP_DB}"
 os.environ["OPSAI_FORCE_MEMORY_REDIS"] = "true"
 
+import sys
+
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+
 from fastapi.testclient import TestClient  # noqa: E402
 
-from backend.config_server.app import config_store  # noqa: E402
-from backend.main import app  # noqa: E402
-from backend.shared.circuit_breaker import circuit_registry  # noqa: E402
-from backend.shared.redis_store import redis_store  # noqa: E402
+from app.core.config import config_store  # noqa: E402
+from app.main import app  # noqa: E402
+from app.utils.circuit_breaker import circuit_registry  # noqa: E402
+from app.utils.redis_store import redis_store  # noqa: E402
 
 
 class TestOPSaiFastAPI(unittest.TestCase):

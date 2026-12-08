@@ -1,8 +1,4 @@
-"""Central Config Server (replaces Spring Cloud Config Server).
-
-Reads settings from `backend/config_repo/config.yaml` (which can live in a Git repo)
-and serves them to all FastAPI services with live refresh without rebuilds.
-"""
+"""Central configuration loader and dynamic Config Server (replaces Spring Cloud Config)."""
 
 from __future__ import annotations
 
@@ -11,13 +7,44 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from fastapi import APIRouter, FastAPI, HTTPException
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
+
+_ENV_LOADED = False
+
+
+def load_env() -> None:
+    """Load key=value pairs from root `.env` or `backend/.env` if present."""
+    global _ENV_LOADED
+    if _ENV_LOADED:
+        return
+    _ENV_LOADED = True
+
+    backend_dir = Path(__file__).resolve().parent.parent.parent
+    root_dir = backend_dir.parent
+    candidates = [root_dir / ".env", backend_dir / ".env"]
+
+    for env_path in candidates:
+        if not env_path.is_file():
+            continue
+        for raw_line in env_path.read_text(encoding="utf-8").splitlines():
+            line = raw_line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, val = line.split("=", 1)
+            key = key.strip()
+            val = val.strip().strip('"').strip("'")
+            if key and key not in os.environ:
+                os.environ[key] = val
+        break
+
+
+load_env()
 
 CONFIG_REPO_PATH = Path(
     os.getenv(
         "CONFIG_REPO_PATH",
-        Path(__file__).resolve().parent.parent / "config_repo" / "config.yaml",
+        Path(__file__).resolve().parent.parent.parent / "config_repo" / "config.yaml",
     )
 )
 
@@ -51,7 +78,7 @@ class ConfigStore:
         return self._data[section]
 
     def update_override(self, section: str, key: str, value: Any) -> dict[str, Any]:
-        """Update a setting in memory (and persist to YAML if writable)."""
+        """Update a runtime setting or feature flag in memory."""
         if section not in self._data or not isinstance(self._data[section], dict):
             self._data[section] = {}
         self._data[section][key] = value
@@ -78,7 +105,7 @@ async def get_all_config() -> dict[str, Any]:
 
 @router.get("/{section}")
 async def get_config_section(section: str) -> dict[str, Any]:
-    """Return a specific configuration section (e.g. `gateway`, `feature_flags`)."""
+    """Return a specific configuration section."""
     try:
         return {"section": section, "values": config_store.get_section(section)}
     except KeyError as exc:
@@ -97,18 +124,3 @@ async def patch_config(payload: ConfigPatchRequest) -> dict[str, Any]:
     """Dynamically update a runtime setting or feature flag."""
     updated = config_store.update_override(payload.section, payload.key, payload.value)
     return {"status": "updated", "section": payload.section, "values": updated}
-
-
-def create_app() -> FastAPI:
-    """Standalone Config Server FastAPI application."""
-    app = FastAPI(title="OPSai Config Server", version="1.0.0")
-    app.include_router(router)
-
-    @app.get("/health")
-    async def health() -> dict[str, str]:
-        return {"status": "UP", "service": "config-server"}
-
-    return app
-
-
-app = create_app()

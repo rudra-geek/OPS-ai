@@ -1,9 +1,4 @@
-"""Messaging layer: Kafka event stream + RabbitMQ reliable task queue.
-
-Both clients use real brokers when configured/reachable (`KAFKA_BOOTSTRAP_SERVERS`,
-`RABBITMQ_URL`) and automatically fall back to in-memory implementations for
-zero-config local development and testing.
-"""
+"""Messaging layer: Kafka event stream + RabbitMQ reliable task queue."""
 
 from __future__ import annotations
 

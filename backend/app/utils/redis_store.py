@@ -1,11 +1,4 @@
-"""Redis-backed fast store with automatic in-memory fallback.
-
-Provides:
-- JSON/string caching
-- Per-user sliding/fixed-window rate-limit counters
-- Logged-out / revoked JWT tracking
-- Distributed task locks so two workers do not execute the same job
-"""
+"""Redis-backed fast store with automatic in-memory fallback."""
 
 from __future__ import annotations
 

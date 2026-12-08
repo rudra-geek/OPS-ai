@@ -13,8 +13,8 @@ import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from backend.shared.env import load_env
-from backend.shared.redis_store import redis_store
+from app.core.config import load_env
+from app.utils.redis_store import redis_store
 
 load_env()
 

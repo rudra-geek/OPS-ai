@@ -1,4 +1,4 @@
-"""AI Assistant & Incident Analysis router protected by a Circuit Breaker."""
+"""AI Assistant & Incident Analysis API router protected by a Circuit Breaker."""
 
 from __future__ import annotations
 
@@ -7,21 +7,13 @@ from typing import Any
 
 import httpx
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel, Field
 
-from backend.config_server.app import config_store
-from backend.shared.circuit_breaker import circuit_registry
-from backend.shared.security import get_current_user
+from app.core.config import config_store
+from app.core.security import get_current_user
+from app.schemas import AIAnalyzeRequest
+from app.utils.circuit_breaker import circuit_registry
 
 router = APIRouter(prefix="/ai", tags=["AI"])
-
-
-class AIAnalyzeRequest(BaseModel):
-    """Prompt payload for AI incident/ops analysis."""
-
-    prompt: str = Field(..., min_length=1)
-    model: str | None = None
-    simulate_failure: bool = False
 
 
 async def _call_upstream_ai(prompt: str, model: str, simulate_failure: bool) -> dict[str, Any]:
@@ -92,7 +84,7 @@ async def analyze_with_circuit_breaker(
             "reason": str(exc),
             "response": (
                 "AI provider is temporarily unavailable. Fallback triage: "
-                "check /registry/services for degraded instances and /incidents for open alerts."
+                "check /api/registry/services for degraded instances and /api/incidents for open alerts."
             ),
         }
 

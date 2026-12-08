@@ -1,8 +1,4 @@
-"""Async Circuit Breaker implementation (replaces Resilience4j).
-
-Prevents cascading failures when an AI provider or downstream service
-repeatedly fails by tripping to OPEN and serving a fallback response.
-"""
+"""Async Circuit Breaker implementation (replaces Resilience4j)."""
 
 from __future__ import annotations
 

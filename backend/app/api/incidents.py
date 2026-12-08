@@ -1,4 +1,4 @@
-"""Incident Management router with distributed Redis task locking."""
+"""Incident Management API router with distributed Redis lock and Kafka events."""
 
 from __future__ import annotations
 
@@ -6,38 +6,18 @@ import uuid
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from backend.shared.database import get_db
-from backend.shared.messaging import kafka_bus
-from backend.shared.models import Incident, ServiceEntry
-from backend.shared.redis_store import redis_store
-from backend.shared.security import get_current_user
+from app.core.database import get_db
+from app.core.security import get_current_user
+from app.models.incident import Incident
+from app.models.service import ServiceEntry
+from app.schemas import IncidentCreate, IncidentUpdate
+from app.utils.redis_store import redis_store
+from app.workers.messaging import kafka_bus
 
 router = APIRouter(prefix="/incidents", tags=["Incidents"])
-
-
-class IncidentCreate(BaseModel):
-    """Payload to create an operational incident."""
-
-    title: str = Field(..., min_length=3, max_length=200)
-    description: str = ""
-    severity: str = Field(default="medium", pattern="^(low|medium|high|critical)$")
-    service_id: int | None = None
-
-
-class IncidentUpdate(BaseModel):
-    """Payload to update an incident."""
-
-    status: str | None = Field(
-        default=None, pattern="^(open|investigating|mitigated|resolved)$"
-    )
-    severity: str | None = Field(
-        default=None, pattern="^(low|medium|high|critical)$"
-    )
-    ai_summary: str | None = None
 
 
 def _serialize_incident(inc: Incident) -> dict[str, Any]:

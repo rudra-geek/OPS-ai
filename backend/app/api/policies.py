@@ -1,37 +1,19 @@
-"""Governance and Remediation Policies router."""
+"""Governance and Remediation Policies API router."""
 
 from __future__ import annotations
 
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from backend.shared.database import get_db
-from backend.shared.models import Policy
-from backend.shared.security import get_current_user, require_roles
+from app.core.database import get_db
+from app.core.security import get_current_user, require_roles
+from app.models.policy import Policy
+from app.schemas import PolicyCreate, PolicyEvaluateRequest
 
 router = APIRouter(prefix="/policies", tags=["Policies"])
-
-
-class PolicyCreate(BaseModel):
-    """Payload to create a governance policy."""
-
-    name: str = Field(..., min_length=2, max_length=120)
-    description: str = ""
-    rule_type: str = "remediation"
-    condition_expr: str = Field(..., min_length=1)
-    action: str = Field(..., min_length=1)
-    enabled: bool = True
-
-
-class PolicyEvaluateRequest(BaseModel):
-    """Context attributes to evaluate against enabled policies."""
-
-    severity: str = "medium"
-    service_tier: str = "tier-1"
 
 
 def _serialize_policy(p: Policy) -> dict[str, Any]:

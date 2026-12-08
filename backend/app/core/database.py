@@ -1,8 +1,4 @@
-"""Database engine and session management using SQLAlchemy ORM.
-
-Supports MySQL (via `mysql+pymysql://...`) in production and defaults to
-local SQLite (`sqlite:///./opsai.db`) for zero-config development.
-"""
+"""Database engine and session management using SQLAlchemy ORM."""
 
 from __future__ import annotations
 
@@ -33,7 +29,7 @@ class Base(DeclarativeBase):
 
 def init_db() -> None:
     """Create all database tables if they do not exist."""
-    from backend.shared import models  # noqa: F401
+    import app.models  # noqa: F401
 
     Base.metadata.create_all(bind=engine)
 
